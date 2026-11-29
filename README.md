@@ -80,7 +80,7 @@ cd F1RssFeedRead/installer
 .\build-msix.ps1 -Version "0.1.0"
 ```
 
-This finds (or creates, on first run) a self-signed code-signing certificate matching the `Publisher` in `Package.appxmanifest` (`CN=dah007`), then publishes and packages the app as a signed, sideload-only MSIX for both `x64` and `ARM64`, plus exports the certificate's public half. Output lands in `F1RssFeedRead\installer\Release\`:
+`Package.appxmanifest` currently has a **local dev identity** (`CN=dah007`) — nobody has reserved a real Microsoft Store identity for this app yet. While that's true, the script always produces a self-signed test package (it forces `-TestSign` on and warns if you try to build without it, since an unsigned package under this identity couldn't be installed by anyone and must never be uploaded to Partner Center). It finds or creates a matching self-signed certificate, then publishes and packages the app as a sideload-only MSIX for both `x64` and `ARM64`, plus exports the certificate's public half. Output lands in `F1RssFeedRead\installer\Release\`:
 
 ```text
 Release/
@@ -92,6 +92,16 @@ Release/
 **Why not a plain EXE installer?** Command Palette discovers extensions through Windows' `AppExtensionCatalog` API, which only enumerates *installed packages* that declare the `com.microsoft.commandpalette` app extension in their manifest (see `Package.appxmanifest`) — it never scans COM registry entries directly. A registry-only registration (what an Inno Setup–style EXE installer would produce) is enough for *activating* the extension once Command Palette has found it, but not for being found in the first place. So the extension has to ship as a real package — MSIX here, rather than a Store listing — and installing it means trusting the signing certificate once, the same as for any other self-signed sideloaded app.
 
 If you ever need a *different* signing certificate (e.g. a paid one from a CA), update `Publisher` in `Package.appxmanifest` to match its Subject exactly, and pass `-CertSubject` to `build-msix.ps1`. Never commit the `.pfx`/private key to the repo — only the exported `.cer` (public key) is meant to be distributed.
+
+### Publishing to the Microsoft Store
+
+Submitting to the Store is the only way to drop the self-signed-certificate step for end users entirely — Microsoft signs the package for you, so there's nothing for a downloader to trust first. This requires reserving an app identity in [Partner Center](https://partner.microsoft.com/dashboard/home) (a Microsoft developer account, one-time setup, only the app owner can do this part). Once that's done:
+
+1. Update `Identity Name`/`Publisher` in `Package.appxmanifest` to the values Partner Center gives you, and update `$devIdentityName`/`$devPublisher` in `build-msix.ps1` to match — these are what the script checks to tell a real identity from the placeholder dev one.
+2. Run `build-msix.ps1` *without* `-TestSign` to get the unsigned packages Partner Center expects.
+3. Upload them through a new submission in Partner Center.
+
+Full step-by-step is in [`.github/skills/publish-extension/references/store-publishing.md`](F1RssFeedRead/.github/skills/publish-extension/references/store-publishing.md). Note its caveat: Command Palette's own "browse extensions" catalog is driven by WinGet tags, not the Store, so a Store-only listing needs a direct link shared by you (or also publishing to WinGet) to be discoverable from inside Command Palette.
 
 ## Project structure
 

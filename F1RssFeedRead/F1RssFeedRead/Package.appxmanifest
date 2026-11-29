@@ -13,7 +13,14 @@
     Publisher="CN=dah007"
     Version="0.0.3.0" />
   <!-- Publisher must exactly match the Subject of the certificate used to sign
-       the MSIX (see installer/build-msix.ps1), or signing/installation fails. -->
+       the MSIX (see installer/build-msix.ps1), or signing/installation fails.
+
+       Name/Publisher above are a LOCAL DEV identity, not a reserved Microsoft
+       Store identity — nobody has reserved this app's name in Partner Center
+       yet. build-msix.ps1 checks for exactly these two values to decide
+       whether a build must be self-signed-for-local-testing-only, so update
+       both here together with build-msix.ps1's $devIdentityName/$devPublisher
+       once you reserve a real identity (see store-publishing.md). -->
 
   <Properties>
     <DisplayName>F1Speed Feed Read</DisplayName>
