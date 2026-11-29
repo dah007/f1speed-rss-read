@@ -9,15 +9,18 @@
   IgnorableNamespaces="uap uap3 rescap">
 
   <Identity
-    Name="F1RssFeedRead"
-    Publisher="CN=dah007"
+    Name="dah.apps.F1RssFeed"
+    Publisher="CN=2ECBB341-0C61-4E7A-A655-648FB35C8AEA"
     Version="0.0.3.0" />
-  <!-- Publisher must exactly match the Subject of the certificate used to sign
-       the MSIX (see installer/build-msix.ps1), or signing/installation fails. -->
+  <!-- This is the real identity reserved for this app in Partner Center
+       (Product identity page). Publisher must exactly match the Subject of
+       the certificate used to sign the MSIX for local test builds (see
+       installer/build-msix.ps1's -TestSign path) — for a Partner Center
+       upload, leave AppxPackageSigningEnabled off and let the Store sign it. -->
 
   <Properties>
     <DisplayName>F1Speed Feed Read</DisplayName>
-    <PublisherDisplayName>A Lone Developer</PublisherDisplayName>
+    <PublisherDisplayName>dah.apps</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
 
