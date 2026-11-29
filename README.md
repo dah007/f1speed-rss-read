@@ -64,9 +64,33 @@ cd F1RssFeedRead/installer
 .\build-exe.ps1 -Version "0.1.0"
 ```
 
+<<<<<<< Updated upstream
 This publishes the app unpackaged and self-contained for both `x64` and `arm64` (via `-p:WindowsPackageType=None` on the command line only — your `.csproj` and the Visual Studio **(Package)** dev workflow are untouched), then runs Inno Setup against `setup.iss` to produce the installers in `F1RssFeedRead\installer\Installer\`.
 
 `setup.iss` registers the extension's out-of-process COM server (`HKCU\...\CLSID\{20d1b788-ddd1-4b84-a5fa-df3b61a47939}\LocalServer32`) so Command Palette can activate it without an MSIX package — the same CLSID used by `Package.appxmanifest` for the Store/sideload path. Uninstalling removes those registry entries along with the files.
+=======
+`Package.appxmanifest` carries this app's real [Partner Center](https://partner.microsoft.com/dashboard/home) identity (`Name="dah.apps.F1RssFeed"`, `Publisher="CN=2ECBB341-0C61-4E7A-A655-648FB35C8AEA"`). By default the script produces the **unsigned** package Partner Center expects for a Store submission — the Store signs it for you. Pass `-TestSign` to instead get a self-signed package you can install locally to try changes before submitting: it finds or creates a matching self-signed certificate, then publishes and packages the app as a sideload-only MSIX for both `x64` and `ARM64`, plus exports the certificate's public half. Output lands in `F1RssFeedRead\installer\Release\`:
+
+```text
+Release/
+├── x64/.../F1RssFeedRead_<version>_x64.msix
+├── ARM64/.../F1RssFeedRead_<version>_arm64.msix
+└── F1SpeedFeedRead.cer
+```
+
+**Why not a plain EXE installer?** Command Palette discovers extensions through Windows' `AppExtensionCatalog` API, which only enumerates *installed packages* that declare the `com.microsoft.commandpalette` app extension in their manifest (see `Package.appxmanifest`) — it never scans COM registry entries directly. A registry-only registration (what an Inno Setup–style EXE installer would produce) is enough for *activating* the extension once Command Palette has found it, but not for being found in the first place. So the extension has to ship as a real package — MSIX here, rather than a Store listing — and installing it means trusting the signing certificate once, the same as for any other self-signed sideloaded app.
+
+If you ever need a *different* signing certificate (e.g. a paid one from a CA), update `Publisher` in `Package.appxmanifest` to match its Subject exactly, and pass `-CertSubject` to `build-msix.ps1`. Never commit the `.pfx`/private key to the repo — only the exported `.cer` (public key) is meant to be distributed.
+
+### Publishing to the Microsoft Store
+
+Submitting to the Store is the only way to drop the self-signed-certificate step for end users entirely — Microsoft signs the package for you, so there's nothing for a downloader to trust first. The app identity is already reserved in [Partner Center](https://partner.microsoft.com/dashboard/home) and wired into `Package.appxmanifest`, so publishing a build is just:
+
+1. Run `build-msix.ps1` *without* `-TestSign` to get the unsigned packages Partner Center expects.
+2. Upload them through a new submission in Partner Center.
+
+Full step-by-step is in [`.github/skills/publish-extension/references/store-publishing.md`](F1RssFeedRead/.github/skills/publish-extension/references/store-publishing.md). Note its caveat: Command Palette's own "browse extensions" catalog is driven by WinGet tags, not the Store, so a Store-only listing needs a direct link shared by you (or also publishing to WinGet) to be discoverable from inside Command Palette.
+>>>>>>> Stashed changes
 
 ## Project structure
 
